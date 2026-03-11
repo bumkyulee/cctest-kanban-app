@@ -10,19 +10,26 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [isSignUp, setIsSignUp] = useState(false)
   const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
+    setMessage('')
     setLoading(true)
 
     if (isSignUp) {
-      const { error } = await supabase.auth.signUp({ email, password })
+      const { data, error } = await supabase.auth.signUp({ email, password })
       if (error) {
         setError(error.message)
+      } else if (data.session) {
+        // 이메일 확인 없이 즉시 로그인된 경우
+        router.push('/')
+        router.refresh()
       } else {
-        setError('가입 확인 이메일을 발송했습니다. 이메일을 확인해 주세요.')
+        // 이메일 확인이 필요한 경우
+        setMessage('가입 확인 이메일을 발송했습니다. 이메일을 확인해 주세요.')
       }
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password })
@@ -70,6 +77,9 @@ export default function LoginPage() {
 
           {error && (
             <p className="text-sm text-red-500 bg-red-50 rounded-lg px-3 py-2">{error}</p>
+          )}
+          {message && (
+            <p className="text-sm text-green-600 bg-green-50 rounded-lg px-3 py-2">{message}</p>
           )}
 
           <button
